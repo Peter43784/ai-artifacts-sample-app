@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "type": "command",
+        "bash": "python3 scripts/hooks/guard_secrets.py",
+        "powershell": "python3 scripts/hooks/guard_secrets.py",
+        "env": { "HOOK_CALLER": "copilot" },
+        "cwd": "."
+      },
+      {
+        "matcher": "Bash",
+        "type": "command",
+        "bash": "python3 scripts/hooks/guard_secrets.py",
+        "powershell": "python3 scripts/hooks/guard_secrets.py",
+        "env": { "HOOK_CALLER": "copilot" },
+        "cwd": "."
+      },
+      {
+        "matcher": "Bash",
+        "type": "command",
+        "bash": "python3 scripts/hooks/guard_destructive_db.py",
+        "powershell": "python3 scripts/hooks/guard_destructive_db.py",
+        "env": { "HOOK_CALLER": "copilot" },
+        "cwd": "."
+      }
+    ],
+    "PostToolUse": [
+      {
+        "type": "command",
+        "bash": "python3 scripts/hooks/audit_log.py",
+        "powershell": "python3 scripts/hooks/audit_log.py",
+        "env": { "HOOK_CALLER": "copilot" },
+        "cwd": "."
+      }
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "inputs": [],
+  "servers": {
+    "ado-remote-mcp": {
+      "type": "http",
+      "url": "https://mcp.dev.azure.com/PetroVozhdai",
+      "headers": {}
+    }
+  }
+}

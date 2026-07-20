@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>GitHub Copilot Customization Primitives</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1c2330;
+    --border: #30363d;
+    --border-strong: #484f58;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+
+    --instructions: #3fb950;   /* green  — always-on */
+    --prompts:      #d29922;   /* yellow — user-invoked */
+    --agents:       #a371f7;   /* purple — persona/session */
+    --skills:       #58a6ff;   /* blue   — task/auto */
+
+    --instructions-dim: rgba(63,185,80,.12);
+    --prompts-dim:      rgba(210,153,34,.12);
+    --agents-dim:       rgba(163,113,247,.12);
+    --skills-dim:       rgba(88,166,255,.12);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    padding: 32px 24px 64px;
+    min-width: 960px;
+  }
+
+  /* ── Header ── */
+  header {
+    margin-bottom: 36px;
+  }
+  header h1 {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -.3px;
+  }
+  header p {
+    color: var(--muted);
+    margin-top: 6px;
+    font-size: 13px;
+  }
+  .legend {
+    display: flex;
+    gap: 20px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .legend-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+  }
+
+  /* ── Summary cards ── */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    border-top: 3px solid;
+    position: relative;
+  }
+  .card.instructions { border-top-color: var(--instructions); }
+  .card.prompts      { border-top-color: var(--prompts); }
+  .card.agents       { border-top-color: var(--agents); }
+  .card.skills       { border-top-color: var(--skills); }
+
+  .card-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .card.instructions .card-label { color: var(--instructions); }
+  .card.prompts      .card-label { color: var(--prompts); }
+  .card.agents       .card-label { color: var(--agents); }
+  .card.skills       .card-label { color: var(--skills); }
+
+  .card h3 {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .card p {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .card .tagline {
+    margin-top: 10px;
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 20px;
+  }
+  .card.instructions .tagline { background: var(--instructions-dim); color: var(--instructions); }
+  .card.prompts      .tagline { background: var(--prompts-dim);      color: var(--prompts); }
+  .card.agents       .tagline { background: var(--agents-dim);       color: var(--agents); }
+  .card.skills       .tagline { background: var(--skills-dim);       color: var(--skills); }
+
+  /* ── Main table ── */
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 32px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  thead th {
+    padding: 12px 16px;
+    text-align: left;
+    background: var(--surface2);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .5px;
+    white-space: nowrap;
+    border-bottom: 2px solid var(--border);
+  }
+  thead th.col-instructions { color: var(--instructions); border-top: 3px solid var(--instructions); }
+  thead th.col-prompts      { color: var(--prompts);      border-top: 3px solid var(--prompts); }
+  thead th.col-agents       { color: var(--agents);       border-top: 3px solid var(--agents); }
+  thead th.col-skills       { color: var(--skills);       border-top: 3px solid var(--skills); }
+  thead th.col-attr         { color: var(--muted); width: 160px; }
+
+  tbody tr:hover td { background: rgba(255,255,255,.03); }
+  tbody tr:not(:last-child) td { border-bottom: 1px solid var(--border); }
+
+  td {
+    padding: 11px 16px;
+    vertical-align: top;
+    color: var(--text);
+  }
+  td.attr {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    background: var(--surface2);
+    border-right: 1px solid var(--border);
+  }
+  td.col-instructions { background: var(--instructions-dim); }
+  td.col-prompts      { background: var(--prompts-dim); }
+  td.col-agents       { background: var(--agents-dim); }
+  td.col-skills       { background: var(--skills-dim); }
+
+  /* section header rows */
+  tr.section-header td {
+    background: var(--surface2);
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.1px;
+    padding: 8px 16px;
+    border-top: 2px solid var(--border-strong);
+    border-bottom: 1px solid var(--border-strong);
+  }
+
+  /* badges */
+  .badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 20px;
+    letter-spacing: .3px;
+    margin-bottom: 2px;
+  }
+  .badge-green  { background: rgba(63,185,80,.18);  color: var(--instructions); border: 1px solid rgba(63,185,80,.35); }
+  .badge-yellow { background: rgba(210,153,34,.18); color: var(--prompts);      border: 1px solid rgba(210,153,34,.35); }
+  .badge-purple { background: rgba(163,113,247,.18);color: var(--agents);       border: 1px solid rgba(163,113,247,.35); }
+  .badge-blue   { background: rgba(88,166,255,.18); color: var(--skills);       border: 1px solid rgba(88,166,255,.35); }
+  .badge-gray   { background: rgba(139,148,158,.12);color: var(--muted);        border: 1px solid rgba(139,148,158,.25); }
+  .badge-red    { background: rgba(248,81,73,.15);  color: #f85149;             border: 1px solid rgba(248,81,73,.3); }
+
+  .highlight {
+    background: rgba(255,215,0,.12);
+    border: 1px solid rgba(255,215,0,.3);
+    border-radius: 4px;
+    padding: 2px 5px;
+    font-size: 11px;
+    color: #ffd700;
+    font-weight: 600;
+  }
+
+  code {
+    font-family: 'SF Mono', ui-monospace, Menlo, monospace;
+    font-size: 11px;
+    background: rgba(255,255,255,.07);
+    border-radius: 3px;
+    padding: 1px 5px;
+    color: #e6edf3;
+  }
+
+  ul.compact {
+    list-style: none;
+    padding: 0;
+  }
+  ul.compact li {
+    padding: 1px 0;
+    font-size: 12px;
+    color: var(--text);
+  }
+  ul.compact li::before {
+    content: "·";
+    margin-right: 6px;
+    opacity: .5;
+  }
+
+  /* ── Execution flow ── */
+  .flow-section {
+    margin-bottom: 32px;
+  }
+  .flow-section h2 {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 14px;
+    color: var(--text);
+  }
+  .flow {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px 24px;
+    overflow-x: auto;
+  }
+  .flow-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    min-width: 120px;
+  }
+  .flow-icon {
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    font-weight: 700;
+    border: 2px solid;
+  }
+  .flow-icon.i { border-color: var(--instructions); background: var(--instructions-dim); color: var(--instructions); }
+  .flow-icon.p { border-color: var(--prompts);      background: var(--prompts-dim);      color: var(--prompts); }
+  .flow-icon.a { border-color: var(--agents);       background: var(--agents-dim);       color: var(--agents); }
+  .flow-icon.s { border-color: var(--skills);       background: var(--skills-dim);       color: var(--skills); }
+  .flow-icon.r { border-color: var(--border-strong); background: var(--surface2);        color: var(--muted); }
+  .flow-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-align: center;
+  }
+  .flow-sub {
+    font-size: 10px;
+    color: var(--muted);
+    text-align: center;
+  }
+  .flow-arrow {
+    font-size: 18px;
+    color: var(--border-strong);
+    padding: 0 8px;
+    flex-shrink: 0;
+    margin-bottom: 18px;
+  }
+
+  /* ── Decision guide ── */
+  .decision-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px 24px;
+    margin-bottom: 32px;
+  }
+  .decision-section h2 {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 14px;
+  }
+  .decision-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .decision-item {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 10px 12px;
+    background: var(--surface2);
+    border-radius: 6px;
+    border: 1px solid var(--border);
+  }
+  .decision-q {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.4;
+    flex: 1;
+  }
+  .decision-a {
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .decision-a.i { color: var(--instructions); }
+  .decision-a.p { color: var(--prompts); }
+  .decision-a.a { color: var(--agents); }
+  .decision-a.s { color: var(--skills); }
+  .arrow-r { color: var(--muted); margin: 0 4px; }
+
+  /* ── Composition note ── */
+  .note {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 6px;
+    padding: 14px 18px;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+  .note strong { color: var(--text); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>GitHub Copilot — Customization Primitives</h1>
+  <p>Instructions · Prompt Files · Custom Agents · Agent Skills — compared across every axis that matters</p>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--instructions)"></div>Instructions</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--prompts)"></div>Prompt Files</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--agents)"></div>Custom Agents</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--skills)"></div>Agent Skills</div>
+  </div>
+</header>
+
+<!-- ── Summary Cards ── -->
+<div class="cards">
+  <div class="card instructions">
+    <div class="card-label">Instructions</div>
+    <h3>Always-On Rules</h3>
+    <p>Passive policy layer. Shapes every response silently. No invocation needed — just commit and forget.</p>
+    <span class="tagline">Always active</span>
+  </div>
+  <div class="card prompts">
+    <div class="card-label">Prompt Files</div>
+    <h3>Reusable Commands</h3>
+    <p>Saved slash-commands for tasks you type repeatedly. One file, one job, invoked explicitly.</p>
+    <span class="tagline">User-invoked</span>
+  </div>
+  <div class="card agents">
+    <div class="card-label">Custom Agents</div>
+    <h3>Specialist Personas</h3>
+    <p>Full persona with scoped tools, model choice, and handoff logic. Owns the whole session.</p>
+    <span class="tagline">Session-scoped</span>
+  </div>
+  <div class="card skills">
+    <div class="card-label">Agent Skills</div>
+    <h3>Auto-loaded Runbooks</h3>
+    <p>Folder-based capability packages with scripts & templates. Auto-activated by intent, portable across agents.</p>
+    <span class="tagline">Task-scoped · Auto</span>
+  </div>
+</div>
+
+<!-- ── Main Comparison Table ── -->
+<div class="table-wrap">
+<table>
+  <thead>
+    <tr>
+      <th class="col-attr">Dimension</th>
+      <th class="col-instructions">Instructions</th>
+      <th class="col-prompts">Prompt Files</th>
+      <th class="col-agents">Custom Agents</th>
+      <th class="col-skills">Agent Skills</th>
+    </tr>
+  </thead>
+  <tbody>
+
+    <!-- IDENTITY -->
+    <tr class="section-header">
+      <td colspan="5">Identity &amp; Purpose</td>
+    </tr>
+    <tr>
+      <td class="attr">One-line role</td>
+      <td class="col-instructions">Policy enforcer</td>
+      <td class="col-prompts">Saved command</td>
+      <td class="col-agents">Specialist persona</td>
+      <td class="col-skills">Packaged runbook</td>
+    </tr>
+    <tr>
+      <td class="attr">Mental model</td>
+      <td class="col-instructions">Team coding standards doc the AI always reads</td>
+      <td class="col-prompts">Recipe card you hand to Copilot on demand</td>
+      <td class="col-agents">Hired specialist with a specific job title and tool belt</td>
+      <td class="col-skills">Entire cookbook chapter: steps + ingredients bundled</td>
+    </tr>
+    <tr>
+      <td class="attr">Lifetime / scope</td>
+      <td class="col-instructions"><span class="badge badge-green">Always-on</span><br>Every chat, every session</td>
+      <td class="col-prompts"><span class="badge badge-yellow">On-demand</span><br>Single invocation</td>
+      <td class="col-agents"><span class="badge badge-purple">Session-level</span><br>Persists until dismissed</td>
+      <td class="col-skills"><span class="badge badge-blue">Task-level</span><br>Loaded per matching task</td>
+    </tr>
+
+    <!-- STRUCTURE -->
+    <tr class="section-header">
+      <td colspan="5">File Structure &amp; Format</td>
+    </tr>
+    <tr>
+      <td class="attr">Unit</td>
+      <td class="col-instructions">Single <code>.md</code> file</td>
+      <td class="col-prompts">Single <code>.prompt.md</code> file</td>
+      <td class="col-agents">Single <code>.agent.md</code> file</td>
+      <td class="col-skills"><span class="highlight">Folder</span> with <code>SKILL.md</code> + assets</td>
+    </tr>
+    <tr>
+      <td class="attr">File paths</td>
+      <td class="col-instructions">
+        <code>.github/copilot-instructions.md</code><br>
+        <code>.github/instructions/*.instructions.md</code><br>
+        <code>AGENTS.md</code>
+      </td>
+      <td class="col-prompts">
+        <code>.github/prompts/*.prompt.md</code>
+      </td>
+      <td class="col-agents">
+        <code>.github/agents/*.agent.md</code>
+      </td>
+      <td class="col-skills">
+        <code>.github/skills/&lt;name&gt;/SKILL.md</code><br>
+        <code>~/.copilot/skills/</code> (personal)<br>
+        <code>.claude/skills/</code> · <code>.agents/skills/</code>
+      </td>
+    </tr>
+    <tr>
+      <td class="attr">Can bundle assets?</td>
+      <td class="col-instructions"><span class="badge badge-gray">No</span></td>
+      <td class="col-prompts"><span class="badge badge-gray">No</span></td>
+      <td class="col-agents"><span class="badge badge-gray">No</span></td>
+      <td class="col-skills"><span class="highlight">Yes</span> — scripts, templates, reference docs, examples</td>
+    </tr>
+    <tr>
+      <td class="attr">YAML frontmatter</td>
+      <td class="col-instructions">Optional (<code>applyTo</code>)</td>
+      <td class="col-prompts">Optional (<code>mode</code>, <code>model</code>, <code>agent</code>)</td>
+      <td class="col-agents">Required (<code>name</code>, <code>description</code>, <code>tools</code>, <code>model</code>)</td>
+      <td class="col-skills">Required (<code>name</code>, <code>description</code>, <code>allowed-tools</code>, <code>context</code>)</td>
+    </tr>
+
+    <!-- ACTIVATION -->
+    <tr class="section-header">
+      <td colspan="5">Activation &amp; Invocation</td>
+    </tr>
+    <tr>
+      <td class="attr">How triggered</td>
+      <td class="col-instructions"><span class="badge badge-green">Automatic</span><br>Injected into every system prompt</td>
+      <td class="col-prompts"><span class="badge badge-yellow">Explicit</span><br><code>/command-name</code> slash command</td>
+      <td class="col-agents"><span class="badge badge-purple">Explicit</span><br><code>@agent-name</code> or agent picker</td>
+      <td class="col-skills"><span class="badge badge-blue">Auto or Explicit</span><br>Intent-matched <em>or</em> <code>/skill-name</code></td>
+    </tr>
+    <tr>
+      <td class="attr">Discovery model</td>
+      <td class="col-instructions">None — always loaded</td>
+      <td class="col-prompts">Listed in <code>/</code> menu</td>
+      <td class="col-agents">Listed in <code>@</code> picker</td>
+      <td class="col-skills"><span class="highlight">Progressive disclosure</span><br>L1: name+desc → L2: full SKILL.md → L3: bundled assets</td>
+    </tr>
+    <tr>
+      <td class="attr">Auto-invoked by model?</td>
+      <td class="col-instructions">Always</td>
+      <td class="col-prompts"><span class="badge badge-gray">Never</span></td>
+      <td class="col-agents"><span class="badge badge-gray">Never</span></td>
+      <td class="col-skills"><span class="badge badge-blue">Yes</span> — when description matches intent</td>
+    </tr>
+    <tr>
+      <td class="attr">Context cost</td>
+      <td class="col-instructions"><span class="badge badge-red">Full — always injected</span></td>
+      <td class="col-prompts">Full on invocation</td>
+      <td class="col-agents">Full on session start</td>
+      <td class="col-skills"><span class="badge badge-green">Minimal</span> — progressive; only loads what's needed</td>
+    </tr>
+
+    <!-- CAPABILITIES -->
+    <tr class="section-header">
+      <td colspan="5">Capabilities &amp; Features</td>
+    </tr>
+    <tr>
+      <td class="attr">Tool access control</td>
+      <td class="col-instructions"><span class="badge badge-gray">None</span></td>
+      <td class="col-prompts">Via <code>tools:</code> frontmatter</td>
+      <td class="col-agents"><span class="highlight">Yes</span> — restrict/allow specific tools per agent</td>
+      <td class="col-skills">Via <code>allowed-tools:</code> frontmatter</td>
+    </tr>
+    <tr>
+      <td class="attr">Model selection</td>
+      <td class="col-instructions"><span class="badge badge-gray">No</span></td>
+      <td class="col-prompts"><code>model:</code> field</td>
+      <td class="col-agents"><span class="highlight">Yes</span> — <code>model:</code> per agent</td>
+      <td class="col-skills"><span class="badge badge-gray">No</span></td>
+    </tr>
+    <tr>
+      <td class="attr">Multi-agent handoff</td>
+      <td class="col-instructions"><span class="badge badge-gray">No</span></td>
+      <td class="col-prompts"><span class="badge badge-gray">No</span></td>
+      <td class="col-agents"><span class="highlight">Yes</span> — <code>handoffs:</code> transitions between agents</td>
+      <td class="col-skills"><span class="badge badge-gray">No</span></td>
+    </tr>
+    <tr>
+      <td class="attr">MCP integration</td>
+      <td class="col-instructions"><span class="badge badge-gray">No</span></td>
+      <td class="col-prompts">Via workspace MCP config (or agent inheritance)</td>
+      <td class="col-agents"><span class="highlight">Yes</span> — <code>mcp_servers:</code> per agent</td>
+      <td class="col-skills">Via <code>allowed-tools:</code></td>
+    </tr>
+    <tr>
+      <td class="attr">Fork / subagent context</td>
+      <td class="col-instructions"><span class="badge badge-gray">No</span></td>
+      <td class="col-prompts"><span class="badge badge-gray">No</span></td>
+      <td class="col-agents">Via explicit handoff</td>
+      <td class="col-skills"><span class="highlight">Yes</span> — <code>context: fork</code> runs in isolated subagent; only result returned</td>
+    </tr>
+    <tr>
+      <td class="attr">Script execution</td>
+      <td class="col-instructions"><span class="badge badge-gray">No</span></td>
+      <td class="col-prompts"><span class="badge badge-gray">No</span></td>
+      <td class="col-agents">Via tool grants</td>
+      <td class="col-skills"><span class="highlight">Yes</span> — bundled scripts in folder; pre-approve with <code>allowed-tools: shell</code></td>
+    </tr>
+
+    <!-- PORTABILITY -->
+    <tr class="section-header">
+      <td colspan="5">Portability &amp; Sharing</td>
+    </tr>
+    <tr>
+      <td class="attr">Cross-agent portability</td>
+      <td class="col-instructions">Copilot only (+ <code>AGENTS.md</code> for others)</td>
+      <td class="col-prompts">Copilot / VS Code</td>
+      <td class="col-agents">Copilot ecosystem</td>
+      <td class="col-skills"><span class="highlight">Open standard</span> — VS Code · Copilot CLI · Copilot cloud agent · Claude Code</td>
+    </tr>
+    <tr>
+      <td class="attr">Sharing scope</td>
+      <td class="col-instructions">
+        <ul class="compact">
+          <li>Workspace (repo-level)</li>
+          <li>Personal (user settings)</li>
+          <li>Org-level (Enterprise)</li>
+        </ul>
+      </td>
+      <td class="col-prompts">
+        <ul class="compact">
+          <li>Workspace (committed)</li>
+          <li>Personal</li>
+        </ul>
+      </td>
+      <td class="col-agents">
+        <ul class="compact">
+          <li>Workspace</li>
+          <li>Org-level (Business/Enterprise)</li>
+        </ul>
+      </td>
+      <td class="col-skills">
+        <ul class="compact">
+          <li>Workspace (<code>.github/skills/</code>)</li>
+          <li>Personal (<code>~/.copilot/skills/</code>)</li>
+          <li>Community (<code>gh skill install</code>)</li>
+          <li>Plugin marketplace</li>
+        </ul>
+      </td>
+    </tr>
+    <tr>
+      <td class="attr">Community ecosystem</td>
+      <td class="col-instructions"><code>github/awesome-copilot</code></td>
+      <td class="col-prompts"><code>github/awesome-copilot</code></td>
+      <td class="col-agents"><code>github/awesome-copilot</code></td>
+      <td class="col-skills"><span class="highlight"><code>gh skill</code> CLI · agentskills.io · Agensi</span></td>
+    </tr>
+
+    <!-- USE CASES -->
+    <tr class="section-header">
+      <td colspan="5">Use Cases &amp; Examples</td>
+    </tr>
+    <tr>
+      <td class="attr">Best for</td>
+      <td class="col-instructions">
+        <ul class="compact">
+          <li>"Always use Vitest, not Jest"</li>
+          <li>Import conventions</li>
+          <li>Code style rules</li>
+          <li>Security guardrails</li>
+        </ul>
+      </td>
+      <td class="col-prompts">
+        <ul class="compact">
+          <li><code>/generate-readme</code></li>
+          <li><code>/security-review</code></li>
+          <li><code>/release-notes</code></li>
+          <li><code>/write-tests</code></li>
+        </ul>
+      </td>
+      <td class="col-agents">
+        <ul class="compact">
+          <li>Planner → Implementer workflow</li>
+          <li>Read-only Security Reviewer</li>
+          <li>Cost Auditor (cloud read only)</li>
+          <li>API Architect persona</li>
+        </ul>
+      </td>
+      <td class="col-skills">
+        <ul class="compact">
+          <li>Incident triage runbook</li>
+          <li>CI/CD debug playbook</li>
+          <li>Postmortem generator</li>
+          <li>Deployment smoke-test</li>
+        </ul>
+      </td>
+    </tr>
+    <tr>
+      <td class="attr">NOT for</td>
+      <td class="col-instructions">Task-specific workflows; anything needing explicit invocation</td>
+      <td class="col-prompts">Auto-discovery; bundling scripts; complex multi-step runbooks</td>
+      <td class="col-agents">Simple one-off tasks; reuse across sessions without setup</td>
+      <td class="col-skills">Simple text rules; global coding style; session-level persona</td>
+    </tr>
+
+    <!-- COMPLEXITY -->
+    <tr class="section-header">
+      <td colspan="5">Complexity &amp; Setup Cost</td>
+    </tr>
+    <tr>
+      <td class="attr">Setup complexity</td>
+      <td class="col-instructions"><span class="badge badge-green">Lowest</span> — one file, free text</td>
+      <td class="col-prompts"><span class="badge badge-green">Low</span> — one file + frontmatter</td>
+      <td class="col-agents"><span class="badge badge-yellow">Medium</span> — frontmatter + tool definition</td>
+      <td class="col-skills"><span class="badge badge-yellow">Medium</span> — folder structure + assets</td>
+    </tr>
+    <tr>
+      <td class="attr">Start with this when</td>
+      <td class="col-instructions">You keep correcting Copilot on the same things</td>
+      <td class="col-prompts">You've typed the same prompt more than twice</td>
+      <td class="col-agents">You need strict tool boundaries or multi-phase handoff</td>
+      <td class="col-skills">A prompt isn't enough because you need scripts or templates</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<!-- ── Execution Flow ── -->
+<div class="flow-section">
+  <h2>Execution Order — How primitives stack at runtime</h2>
+  <div class="flow">
+    <div class="flow-step">
+      <div class="flow-icon p">P</div>
+      <div class="flow-label" style="color:var(--prompts)">User Prompt</div>
+      <div class="flow-sub">You type or<br>invoke /command</div>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step">
+      <div class="flow-icon a">A</div>
+      <div class="flow-label" style="color:var(--agents)">Agent</div>
+      <div class="flow-sub">Interprets through<br>its persona &amp; tools</div>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step">
+      <div class="flow-icon i">I</div>
+      <div class="flow-label" style="color:var(--instructions)">Instructions</div>
+      <div class="flow-sub">Global rules applied<br>on top of agent</div>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step">
+      <div class="flow-icon s">S</div>
+      <div class="flow-label" style="color:var(--skills)">Skills</div>
+      <div class="flow-sub">Auto-loaded if<br>description matches</div>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step">
+      <div class="flow-icon r">✓</div>
+      <div class="flow-label" style="color:var(--muted)">Response</div>
+      <div class="flow-sub">Executed with<br>all context</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Decision Guide ── -->
+<div class="decision-section">
+  <h2>Quick Decision Guide</h2>
+  <div class="decision-grid">
+    <div class="decision-item">
+      <div class="decision-q">This rule/standard should apply to every single task, always, without asking</div>
+      <div class="decision-a i">→ Instructions</div>
+    </div>
+    <div class="decision-item">
+      <div class="decision-q">I type this same prompt more than twice a week</div>
+      <div class="decision-a p">→ Prompt File</div>
+    </div>
+    <div class="decision-item">
+      <div class="decision-q">I need Copilot to only have read-only tools / specific tool access</div>
+      <div class="decision-a a">→ Custom Agent</div>
+    </div>
+    <div class="decision-item">
+      <div class="decision-q">The task needs a bundled script, template, or reference doc</div>
+      <div class="decision-a s">→ Skill</div>
+    </div>
+    <div class="decision-item">
+      <div class="decision-q">I want Planner → Reviewer → Implementer sequential workflow</div>
+      <div class="decision-a a">→ Custom Agent + handoffs</div>
+    </div>
+    <div class="decision-item">
+      <div class="decision-q">This workflow should work in Copilot CLI, cloud agent, and Claude Code</div>
+      <div class="decision-a s">→ Skill (open standard)</div>
+    </div>
+    <div class="decision-item">
+      <div class="decision-q">I want Copilot to discover and use this without any explicit invocation</div>
+      <div class="decision-a s">→ Skill (auto-invoke)</div>
+    </div>
+    <div class="decision-item">
+      <div class="decision-q">The task is too big for the main context window; isolate the reasoning</div>
+      <div class="decision-a s">→ Skill with <code>context: fork</code></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Composition note ── -->
+<div class="note">
+  <strong>These are additive layers, not alternatives.</strong> Instructions (always on) + Prompt Files (manual commands) + Custom Agents (scoped personas) + Skills (auto-loaded runbooks) + MCP (live external data) compose into a single system. A practical stack: <strong>Instructions</strong> for coding standards → <strong>Prompt Files</strong> for /security-review, /changelog → <strong>Custom Agents</strong> for Planner vs Implementer roles → <strong>Skills</strong> for CI/CD debug runbooks and deployment smoke-tests → <strong>MCP</strong> for live GitHub API / cloud metadata.
+</div>
+
+</body>
+</html>

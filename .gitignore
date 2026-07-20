@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.Python
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Database
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+
+# Secrets — never commit these
+.env
+.env.*
+!.env.example
+
+# Hook audit log — accumulates during sessions, not for version control
+logs/
+
+# IDE
+.vscode/
+.idea/
+.vs/
+*.swp
+*.swo
