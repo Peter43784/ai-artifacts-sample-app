@@ -1,4 +1,4 @@
-# Sample App — ? () + Code Review ()
+# Sample App + Code Review
 
 A reference scaffold for the *?* and *Code Review for
 AI-Generated Code* coaching sessions.
@@ -9,7 +9,7 @@ not the app.
 
 ---
 
-## The three capture moments ()
+## The three capture moments
 
 The activity asks participants to notice three kinds of moments in their work:
 
@@ -65,7 +65,7 @@ If none of these match cleanly, it probably doesn't need an artifact yet.
 
 ---
 
-## Code Review artifacts ()
+## Code Review artifacts
 
  adds a new layer to the scaffold: artifacts specifically designed for
 reviewing agent-generated code. These demonstrate how the classification system
